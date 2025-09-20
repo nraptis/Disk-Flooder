@@ -9,7 +9,8 @@ import Foundation
 
 struct Flooder {
     
-    let fileSizes = [33554432, // 32 MB
+    let fileSizes = [67108864,
+                     33554432,
                      16777216,
                      8388608,
                      4194304,
@@ -72,10 +73,10 @@ struct Flooder {
         
         let rootDirectory = rootDirectory.removingTrailingSlashesAndBackslashes()
         
-        let megabytes_1 = 1048576
-        let megabytes_32 = 33554432
+        let megabytes_1 = 1000000
+        let megabytes_16 = 16000000
         
-        let files_per_folder = 16
+        let files_per_folder = 8
         
         var written_files = 0
         var written_bytes = 0
@@ -89,11 +90,14 @@ struct Flooder {
         var fileSizeIndex = 0
         var fileNameIndex = 0
         
+        await MainActor.run {
+            updateBlock(0)
+        }
+        
         var directoryList = [String]()
         while let pathComponents = stack.popLast() {
             if pathComponents.count < depth {
                 for directoryName in directoryNames {
-                    
                     var exists = false
                     for existing in pathComponents {
                         if existing == directoryName {
@@ -105,7 +109,7 @@ struct Flooder {
                     }
                 }
             } else {
-                var filePath = rootDirectory + "/"
+                var filePath = rootDirectory
                 for pathComponent in pathComponents {
                     filePath += "/" + pathComponent
                 }
@@ -115,37 +119,46 @@ struct Flooder {
         
         directoryList.shuffle()
         
-        for directory in directoryList {
+        for directoryIndex in directoryList.indices {
             
+            let directory = directoryList[directoryIndex]
             var written_bytes_current_pass = 0
             
+            var incrementFileIndex = true
             for _ in 0..<files_per_folder {
                 var filePath = directory
                 filePath += "/" + fileNames[fileNameIndex] + ".txt"
                 
-                fileNameIndex += 1
-                if fileNameIndex >= fileNames.count { fileNameIndex = 0 }
+                if incrementFileIndex {
+                    fileNameIndex += 1
+                    if fileNameIndex >= fileNames.count { fileNameIndex = 0 }
+                }
                 
                 while fileSizeIndex < fileSizes.count {
-                    
                     let fileSize = fileSizes[fileSizeIndex]
                     let fileData = generateFileContent(bytes: fileSize)
-                    
-                    if FileUtils.shared.save(data: fileData, filePath: filePath) {
+                    if FileUtils.shared.saveFaster(data: fileData, filePath: filePath) {
                         written_bytes_current_pass += fileSize
                         written_files += 1
+                        incrementFileIndex = true
                         break
                     } else {
                         print("Fail, Could not write \(fileData.count) at \(filePath)")
                         fileSizeIndex += 1
+                        incrementFileIndex = false
                     }
+                }
+                
+                if fileSizeIndex >= fileSizes.count {
+                    print("Exiting, file size index cannot increase!")
+                    break
                 }
             }
             
             written_bytes += written_bytes_current_pass
-            while written_bytes >= megabytes_32 {
-                written_bytes -= megabytes_32
-                written_megabytes += 32
+            while written_bytes >= megabytes_16 {
+                written_bytes -= megabytes_16
+                written_megabytes += 16
             }
             while written_bytes >= megabytes_1 {
                 written_bytes -= megabytes_1

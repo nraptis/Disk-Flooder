@@ -33,7 +33,7 @@ class ViewController: NSViewController {
                 
                 let megabytes = Double(megabytes)
                 if megabytes > 880 {
-                    let gigabytes = megabytes / 1024.0
+                    let gigabytes = megabytes / 1000.0
                     self.labelOutput.stringValue = String(format: "Wrote %.2f GB", gigabytes)
                 } else {
                     self.labelOutput.stringValue = String(format: "Wrote %.2f MB", megabytes)

@@ -75,6 +75,33 @@ final class FileUtils {
         return false
     }
     
+    @discardableResult
+    func saveFaster(data: Data?, filePath: String?) -> Bool {
+        if let path = filePath, let data = data {
+            let url = URL(fileURLWithPath: path).deletingLastPathComponent()
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: [:])
+            FileManager.default.createFile(atPath: path, contents: nil)
+            if let handle = FileHandle(forWritingAtPath: path) {
+                do {
+                    try handle.write(contentsOf: data)
+                    try handle.close()
+                    return true
+                } catch let secondaryFileError {
+                    print("Secondary Saving Data To Path Error: {\(path)}")
+                    print("ERROR!")
+                    print(secondaryFileError.localizedDescription)
+                    return false
+                }
+            } else {
+                print("File handle not created...")
+                return false
+            }
+        } else {
+            print("Data or filepath are null.")
+            return false
+        }
+    }
+    
     func load(_ filePath: String?) -> Data? {
         if let path = filePath {
             do {
